@@ -39,9 +39,33 @@ jobs:
           done
       - name: Generar audio
         run: python tools/voz/audio.py /tmp/audio /tmp/voces
-      - name: Medir
+      - uses: actions/upload-artifact@v4
+        with: {name: audio, path: /tmp/audio}
+  medir:
+    needs: voz
+    strategy:
+      fail-fast: false
+      matrix: {set: [0,1,2,3,4,5,6,7,8]}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Preparar
         run: |
+          tools/voz/modelo.sh
+          mkdir -p /tmp/lib
+          cd /tmp/lib
+          for j in com/alphacephei/vosk/0.3.45/vosk-0.3.45.jar net/java/dev/jna/jna/5.13.0/jna-5.13.0.jar org/json/json/20240303/json-20240303.jar; do
+            curl -fsSLO --retry 8 --retry-delay 15 --retry-all-errors "https://repo1.maven.org/maven2/$j"
+          done
+      - uses: actions/download-artifact@v4
+        with: {name: audio, path: /tmp/audio}
+      - run: |
           javac -cp '/tmp/lib/*' -d /tmp/cls tools/voz/Palabras.java android/app/src/main/java/es/marcadordeporte/app/VoiceWords.java
-          set -o pipefail
-          java -cp '/tmp/cls:/tmp/lib/*' Palabras android/voz/model-es /tmp/audio 2>&1 | grep -v '^LOG ' | tee /tmp/salida.txt
-          true
+          java -cp '/tmp/cls:/tmp/lib/*' Palabras android/voz/model-es /tmp/audio ${{ matrix.set }} 2>&1 | grep -v '^LOG '

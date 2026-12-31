@@ -73,9 +73,7 @@ for name, x, marks in tracks:
     voiced = np.concatenate([x[int(a * SR):int(b * SR)] for a, b, _, _ in marks]).std()
     noise = babble(len(x))
     noise /= noise.std()
-    for snr in (None, 10, 5):
+    for snr in (None, 10):
         y = x if snr is None else x + noise * voiced / 10 ** (snr / 20)
         tag = "limpio" if snr is None else f"ruido{snr:02d}dB"
-        save(f"{tag}-16k__{name}", y, marks); save(f"{tag}-08k__{name}", narrow(y), marks)
-# Diez minutos de solo público, fuerte, sin ninguna orden.
-save("solo-publico__x", babble(SR * 300) * 3000, [])
+        save(f"{tag}-16k__{name}", y, marks); snr and save(f"{tag}-08k__{name}", narrow(y), marks)

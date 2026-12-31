@@ -5,6 +5,7 @@ import org.json.*; import org.vosk.*;
 public class Palabras {
     public static void main(String[] a) throws Exception {
         String[][] sets = {{"reloj"},{"tiempo"},{"stop","sigue"},{"crono"},{"cronómetro"},{"parar","seguir"},{"arranca","detener"},{"tiempo","stop"},{"arranca","stop"}};
+        sets = new String[][]{sets[Integer.parseInt(a[2])]};
         Map<String,int[]> r = new TreeMap<>(); // dichas, oídas>=0.9, oídas>=0.6, falsas>=0.9, falsas>=0.6
         File[] wavs = new File(a[1]).listFiles((d, n) -> n.endsWith(".wav"));
         List<Object[]> jobs = new ArrayList<>();
