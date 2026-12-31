@@ -1,0 +1,69 @@
+plugins {
+    id 'com.android.application'
+}
+
+// La web (index.html, iconos…) vive en la raíz del repositorio. Se copia dentro del APK al compilar,
+// así la app funciona sin conexión y siempre lleva la misma versión que la web.
+def webOut = layout.buildDirectory.dir("generated/web")
+def copyWeb = tasks.register('copyWeb', Sync) {
+    from(rootProject.file('..')) {
+        include 'index.html', 'manifest.webmanifest', '*.png'
+    }
+    into webOut.map { it.dir('www') }
+}
+
+android {
+    namespace 'es.marcadordeporte.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'es.marcadordeporte.app'
+        minSdk 29
+        targetSdk 35
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        // Sin x86: solo la usan los emuladores y la librería de voz ocupa 10 MB por arquitectura.
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        versionName "1.${System.getenv('VERSION_CODE') ?: '0'}"
+    }
+
+    // Clave fija para que cada APK nuevo se instale encima del anterior sin perder el partido guardado.
+    // App personal instalada a mano (no va a Play Store): por eso la clave está en el repositorio.
+    signingConfigs {
+        marcador {
+            storeFile file('marcador.keystore')
+            storePassword 'marcador-deporte'
+            keyAlias 'marcador'
+            keyPassword 'marcador-deporte'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.marcador
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.marcador
+        }
+    }
+
+    sourceSets {
+        main.assets.srcDir(webOut)
+        // Modelo de voz en español (39 MB). No está en el repositorio: lo baja tools/voz/modelo.sh.
+        main.assets.srcDir('../voz')
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.named('preBuild') { dependsOn copyWeb }
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    // Reconocimiento de voz sin conexión.
+    implementation 'com.alphacephei:vosk-android:0.3.75@aar'
+    implementation 'net.java.dev.jna:jna:5.18.1@aar'
+}

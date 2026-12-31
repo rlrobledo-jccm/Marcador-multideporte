@@ -33,7 +33,10 @@ En los deportes por tiempo puedes cambiar el número de partes y los minutos. Si
 - Tres calidades: Compacto (540p, ≈9 MB/min), Normal (720p, ≈15 MB/min) y Alta (1080p, ≈34 MB/min).
 - **Pausa** detiene la grabación sin cerrar el archivo, para quitar tiempos muertos.
 - **Zoom** pellizcando la imagen o con la barra (doble toque para volver a 1×).
-- **Un vídeo por set / parte / cuarto**: corta el vídeo al terminar cada uno.
+- **Fin de set, parte o cuarto**: la grabación **para** sola a los 5 segundos (si deshaces en ese rato, sigue). En el desplegable se puede cambiar a seguir en otro vídeo o en el mismo.
+  - En los deportes por tiempo el final lo marcas tú con el botón **Fin de la parte / del cuarto**, que también está en la pantalla de vídeo. Que el reloj llegue a cero no corta la grabación.
+- **Mando Bluetooth de cámara** (disparador de selfie): la primera pulsación graba y las siguientes ponen **Pausa** y **Seguir**. Se puede cambiar o desactivar en «Mando BT». Si el mando manda el botón de volumen, solo funciona con la app Android.
+- Al parar, la app completa el vídeo con su duración e índice, para que Google Fotos y otros reproductores dejen avanzar y unir.
 - **Carpeta automática** (Android con Chrome y ordenador): los vídeos se guardan solos en una subcarpeta con la fecha y las iniciales de los equipos, por ejemplo `2026-11-29 CVG vs CVM/2026-11-29_CVG-CVM_set1.mp4`. En iPhone, **Guardar** abre el menú de compartir («Guardar vídeo» o «Guardar en Archivos»).
 
 > La cámara solo funciona desde la dirección de GitHub Pages (https), no dentro de la app de Claude.
@@ -52,6 +55,42 @@ Para actualizarlo, sube de nuevo todos los archivos sustituyendo los anteriores 
 - **Android (Chrome):** menú ⋮ → **Instalar aplicación**.
 
 Abierta desde el icono se ve a pantalla completa y funciona sin conexión.
+
+## App Android
+
+La carpeta `android/` convierte esta misma web en una app Android. Se instala como «Marcador», aparte de la de vóley, y además:
+
+- **El mando Bluetooth funciona con el botón de volumen**, que Chrome no deja leer a las webs.
+- **Los vídeos se guardan solos en la galería**, en `Películas/Marcador/<fecha> <equipos>/`.
+- **Control por voz** con un auricular Bluetooth.
+
+### Control por voz
+
+Con el auricular puesto, abre **Vídeo** y espera a que ponga «Voz lista». Di la orden sola, con una pausa antes y después:
+
+| Orden | Qué hace |
+|---|---|
+| **LOCAL** / **VISITANTE** | Suma un punto o un gol a ese equipo |
+| **LOCAL UNO / DOS / TRES** (igual con VISITANTE) | Baloncesto: suma la canasta. «LOCAL» a secas no suma: la app pregunta cuántos |
+| **DESHACER** | Quita el último cambio |
+| **GRABA** | Empieza a grabar, o sigue si estaba en pausa |
+| **PAUSA** | Pone en pausa la grabación (no el reloj del partido) |
+
+- La app contesta por el auricular con el tanteo, primero el local. En tenis y pádel dice «30, 15», «Iguales», «Ventaja local» o «Juego visitante. 3, 2».
+- Mientras contesta no escucha. Dos puntos en menos de 3 segundos cuentan como uno.
+- El reloj, el fin de la parte y las faltas se tocan en la pantalla.
+- Si se corta el Bluetooth, la voz deja de funcionar y se avisa. No pasa a escuchar por el micro del móvil.
+
+### Instalarla en el móvil
+
+1. En el móvil, abre <https://github.com/rlrobledo-jccm/Marcador-multideporte/releases/latest> y toca **marcador-deportivo.apk**.
+2. Al abrir el archivo, Android pedirá permiso para «instalar apps desconocidas» desde Chrome (o la app de Archivos). Acéptalo e instala.
+3. Si Play Protect avisa de que la app es desconocida, toca **Más detalles → Instalar igualmente**.
+4. La primera vez que abras la cámara te pedirá permiso de cámara y micrófono.
+
+Cada vez que cambia `index.html` en `main`, GitHub compila un APK nuevo (pestaña **Actions**, «App Android») y lo publica en *Releases*. Para actualizar, descarga el nuevo e instálalo encima: el partido guardado se conserva.
+
+La clave con la que se firma el APK (`android/app/marcador.keystore`) está en el repositorio a propósito, para que cada versión se pueda instalar encima de la anterior. Es una app personal que no va a Play Store.
 
 ## Subir los vídeos a YouTube
 

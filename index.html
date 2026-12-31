@@ -61,7 +61,7 @@ body{margin:0;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right
 .btn:focus-visible,.minus:focus-visible{outline:3px solid #ff5a36;outline-offset:2px}
 .fs{min-height:40px;padding:0 10px;display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
 .btn:disabled{opacity:.4}
-.modal{position:fixed;inset:0;background:rgba(5,10,25,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.modal{position:fixed;inset:0;background:rgba(5,10,25,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:30}
 .modal.show{display:flex}
 .box{background:var(--card);color:var(--ink);border-radius:18px;padding:22px;width:min(420px,100%);text-align:center}
 .box h2{margin:0 0 6px;font:800 30px/1.05 Archivo;font-stretch:112%;text-wrap:balance}
@@ -79,7 +79,7 @@ body{margin:0;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right
 .mini button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
 .mini button.sel{outline:3px solid var(--ink);outline-offset:2px}
 .box .btn.sel{outline:3px solid var(--a)}
-.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:11;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:31;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
 /* multideporte */
 .sports{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
@@ -160,6 +160,9 @@ body{margin:0;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right
 .clip small{opacity:.7;font-size:12px;overflow-wrap:anywhere}
 .clip .cbtn{min-height:40px}
 .clip .cbtn.save{background:#fff;color:#000}
+.vnote{font-size:12px;line-height:1.25;margin:0;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.12);text-align:center}
+.vnote.ok{background:#1d6b3a}
+.vnote.bad{background:#a3521a}
 .cnote{font-size:12px;color:rgba(255,255,255,.65);text-align:center;margin:0}
 @media(orientation:landscape) and (max-height:600px){
   #cam{flex-direction:row}
@@ -217,6 +220,7 @@ body{margin:0;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right
       <button class="btn" id="winUndo">Deshacer</button>
       <button class="btn pri" id="winNew">Nuevo partido</button>
     </div>
+    <button class="btn" id="winClose" style="width:100%">Cerrar</button>
   </div>
 </div>
 
@@ -243,6 +247,7 @@ body{margin:0;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right
     </div>
   </div>
   <div class="camside">
+    <p class="vnote" id="voiceInfo" role="status" hidden></p>
     <div class="camctl">
       <div class="plus" id="plus0"></div>
       <div class="recwrap"><button class="rec" id="recBtn" aria-label="Grabar"><i></i></button><button class="cbtn pz" id="pauseBtn" hidden>❚❚ Pausa</button></div>
@@ -252,13 +257,28 @@ body{margin:0;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right
     <div class="camsub">
       <button class="cbtn" id="camUndo">↶ Deshacer</button>
       <button class="cbtn" id="camSrv">Saque</button>
+      <button class="cbtn" id="camEndP" hidden></button>
       <button class="cbtn" id="camDir" hidden>Elegir carpeta</button>
       <select id="camQ" aria-label="Calidad del vídeo">
         <option value="c">Compacto · 540p · ≈9 MB/min</option>
         <option value="n" selected>Normal · 720p · ≈15 MB/min</option>
         <option value="a">Alta · 1080p · ≈34 MB/min</option>
       </select>
-      <label class="chk"><input type="checkbox" id="camSplit" checked> <span id="splitT">Un vídeo por set</span></label>
+      <select id="camEnd" aria-label="Qué hace la grabación al acabar el set, la parte o el cuarto">
+        <option value="stop">Fin de set: parar</option>
+        <option value="next">Fin de set: seguir en otro vídeo</option>
+        <option value="one">Fin de set: seguir en el mismo vídeo</option>
+      </select>
+      <select id="camBT" aria-label="Qué hace el mando Bluetooth">
+        <option value="pause">Mando BT: grabar y luego pausa/seguir</option>
+        <option value="stop">Mando BT: grabar/parar</option>
+        <option value="off">Mando BT: no usar</option>
+      </select>
+      <select id="camVoice" aria-label="Control por voz" hidden>
+        <option value="bt">Voz: por el auricular BT</option>
+        <option value="phone">Voz: por el micro del móvil</option>
+        <option value="off">Voz: no usar</option>
+      </select>
     </div>
     <div class="clips" id="clips"></div>
     <p class="cnote" id="cnote">Graba con el móvil en horizontal. Mantén la app abierta mientras graba.</p>
@@ -269,7 +289,9 @@ body{margin:0;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right
 
 <script>
 {
-const KEY='voley-marcador-v1';
+// El marcador de vóley vive en la misma dirección (github.io) y comparte almacenamiento con esta app.
+// Antes las dos usaban la misma clave y cada una pisaba el partido de la otra.
+const KEY='marcador-multi-v1', OLDKEY='voley-marcador-v1';
 /* ===== Deportes ===== */
 const SP={
   voley:    {n:'Vóley',k:'sets',pts:25,last:15,best:[5,3],swAt:8,srv:'win',d:'Sets a 25 puntos; el de desempate, a 15. Gana por 2.'},
@@ -296,11 +318,15 @@ function fresh(o={}){
 function norm(x){
   const f=fresh({sp:x&&SP[x.sp]?x.sp:'voley'});
   for(const k in f)if(x[k]===undefined)x[k]=f[k];
-  if(!SP[x.sp])x.sp='voley';
+  // Un formato que no existe en ese deporte haría que el partido acabara antes de tiempo.
+  const b=SP[x.sp].best;
+  if(b&&!b.includes(x.best)){x.best=b[0];const n=Math.ceil(x.best/2);x.done=[0,1].some(i=>x.sets.filter(s=>s[i]>s[1-i]).length>=n)}
   return x;
 }
 let S=fresh(), past=[], firstRun=true;
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.S){S=norm(d.S);past=d.past||[];firstRun=false}}catch(e){}
+try{let d=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(!d){d=JSON.parse(localStorage.getItem(OLDKEY)||'null');if(d&&d.S&&!SP[d.S.sp])d=null} // sin deporte: es de la app de vóley
+  if(d&&d.S){S=norm(d.S);past=d.past||[];firstRun=false}}catch(e){}
 const PAL=['#d7263d','#f46036','#f5b800','#2e9e4f','#0f7b6c','#1f4fd8','#0b1a3a','#6a3cbc','#111111','#f2f2f2'];
 const PALN={'#d7263d':'Rojo','#f46036':'Naranja','#f5b800':'Amarillo','#2e9e4f':'Verde','#0f7b6c':'Turquesa','#1f4fd8':'Azul','#0b1a3a':'Marino','#6a3cbc':'Morado','#111111':'Negro','#f2f2f2':'Blanco'};
 const ink=h=>{const n=parseInt(h.slice(1),16),c=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]>.4?'#141414':'#ffffff'};
@@ -632,11 +658,12 @@ $('ok').onclick=()=>{
   if(mn)ns.min=Math.min(90,Math.max(1,parseInt(mn.value)||SP[ns.sp].min));
   const g=$('optGold');if(g)ns.gold=g.checked;
   const nm=[$('n0').value.trim()||'Local',$('n1').value.trim()||'Visitante'];
-  S=fresh({...ns,names:nm,colors:tc});past=[];save();$('mNew').classList.remove('show');render();
+  S=fresh({...ns,names:nm,colors:tc});past=[];cam.setsAt=0;cam.endAt=0;save();$('mNew').classList.remove('show');render();
 };
 $('winNew').onclick=()=>{$('mWin').classList.remove('show');openNew(false)};
 $('winUndo').onclick=undo;
 $('winOT').onclick=overtime;
+$('winClose').onclick=()=>$('mWin').classList.remove('show');
 
 let colI=0;
 function drawSw(){const c=S.colors[colI];$('sw').innerHTML=PAL.map(p=>`<button data-c="${p}" class="${p===c?'sel':''}" style="background:${p}" aria-label="${PALN[p]}"></button>`).join('');$('colIn').value=c}
@@ -664,13 +691,15 @@ $('fUndo').onclick=undo;
 
 /* ===== Vídeo con marcador ===== */
 const Q={c:{h:540,br:1.2e6},n:{h:720,br:2e6},a:{h:1080,br:4.5e6}};
-const cam={stream:null,rec:null,chunks:[],bytes:0,t0:0,facing:'environment',q:'n',clips:[],lock:null,setsAt:0,raf:0,open:false,label:'',restart:false,lastInfo:0,zoom:1,hw:null,dir:null,paused:false,pausedMs:0,pauseAt:0};
+const cam={stream:null,rec:null,chunks:[],bytes:0,t0:0,facing:'environment',q:'n',clips:[],lock:null,setsAt:0,raf:0,open:false,label:'',restart:false,lastInfo:0,zoom:1,hw:null,dir:null,endAt:0,paused:false,pausedMs:0,pauseAt:0};
 const cv=$('camCanvas'), cx=cv.getContext('2d'), vd=$('camVideo');
 const fmtT=ms=>{const t=Math.floor(ms/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
 const fmtMB=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':Math.max(0.1,b/1e6).toFixed(b<1e7?1:0)+' MB';
 
 function scoreTxt(i){const kd=kind();return kd==='time'?S.cur[i]:kd==='tenis'?(S.done?won(i):`${S.games[i]} · ${ptLabel(i)}`):(S.done?won(i):S.cur[i])}
 function seg(){return isTime()?S.period-1+(S.done?1:0):S.sets.length}
+const segWord=()=>isTime()?K().pn:'set';
+const segOf=()=>segWord()==='parte'?'de la parte':`del ${segWord()}`;
 function segLabel(){
   if(!isTime())return `Set ${S.sets.length+1}`;
   if(S.period>S.per)return `Prórroga ${S.period-S.per}`;
@@ -684,7 +713,9 @@ function camUI(){
     b.innerHTML=k.inc?`<div class="plusn">${esc(S.names[i])} · ${scoreTxt(i)}</div><div class="plusr">${k.inc.map(v=>`<button data-i="${i}" data-v="${v}"${dis}>+${v}</button>`).join('')}</div>`
       :`<button data-i="${i}" data-v="1"${dis}><b>+1</b>${esc(S.names[i])} · ${esc(scoreTxt(i))}</button>`});
   $('camUndo').disabled=!past.length;
-  $('splitT').textContent=`Un vídeo por ${isTime()?(k.pn==='cuarto'?'cuarto':'parte'):'set'}`;
+  const w=segWord(),o=$('camEnd').options;
+  o[0].textContent=`Fin de ${w}: parar`;o[1].textContent=`Fin de ${w}: seguir en otro vídeo`;o[2].textContent=`Fin de ${w}: seguir en el mismo vídeo`;
+  $('camEndP').hidden=!isTime()||S.done;$('camEndP').textContent=endLabel();
   if(!isTime())$('camSrv').textContent='Saque';
   $('camSrv').disabled=S.done;
 }
@@ -713,11 +744,13 @@ function sizeCanvas(){
 function rr(x,y,w,h,r){cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,h,r);else cx.rect(x,y,w,h)}
 function drawBug(W,H){
   const u=Math.min(W,H)/720, x=Math.round(18*u), y=Math.round(18*u), rh=46*u, hh=26*u, kd=kind();
+  // Los segundos que se graban tras acabar un set o una parte enseñan su resultado, no el 0-0 del siguiente.
+  const fin=S.done||!!cam.endAt, ls=S.sets[S.sets.length-1]||['',''], setN=S.sets.length+(fin?0:1);
   const nm=S.names.map(n=>n.length>22?n.slice(0,21)+'…':n);
   let cols,head;
-  if(kd==='time'){cols=[{h:'',v:i=>S.cur[i],m:1}];head=S.done?'FINAL':`${plabel(S.period).toUpperCase()}   ${clockStr()}`}
-  else if(kd==='tenis'){cols=[{h:'SETS',v:won},{h:'JUEGOS',v:i=>S.games[i]},{h:S.tb?'TB':'PTS',v:i=>S.done?'':ptLabel(i),m:1}];head=S.done?'FINAL':`SET ${S.sets.length+1}${S.tb?' · TIE-BREAK':''}`}
-  else{cols=[{h:'SETS',v:won},{h:'PTS',v:i=>S.done?'':S.cur[i],m:1}];const n=S.sets.length+1;head=S.done?'FINAL':`SET ${n}${lastSet()&&S.best>1?' · DESEMPATE':''}`}
+  if(kd==='time'){cols=[{h:'',v:i=>S.cur[i],m:1}];head=S.done?'FINAL':cam.endAt?`FIN ${plabel(S.periods.length).toUpperCase()}`:`${plabel(S.period).toUpperCase()}   ${clockStr()}`}
+  else if(kd==='tenis'){cols=[{h:'SETS',v:won},{h:'JUEGOS',v:i=>fin?ls[i]:S.games[i]},{h:S.tb?'TB':'PTS',v:i=>fin?'':ptLabel(i),m:1}];head=S.done?'FINAL':cam.endAt?`FIN SET ${setN}`:`SET ${setN}${S.tb?' · TIE-BREAK':''}`}
+  else{cols=[{h:'SETS',v:won},{h:'PTS',v:i=>fin?ls[i]:S.cur[i],m:1}];head=S.done?'FINAL':cam.endAt?`FIN SET ${setN}`:`SET ${setN}${lastSet()&&S.best>1?' · DESEMPATE':''}`}
   cols.forEach(c=>c.w=(c.m?64:c.h.length>4?62:44)*u);
   cx.save();
   cx.font=`800 ${24*u}px Archivo, system-ui, sans-serif`;
@@ -740,7 +773,7 @@ function drawBug(W,H){
     cx.fillStyle=S.colors[i];cx.fillRect(x,yy,st,rh);
     cx.fillStyle='#fff';cx.textAlign='left';cx.font=`800 ${24*u}px Archivo, system-ui, sans-serif`;
     cx.fillText(nm[i],x+st+12*u,yy+rh/2+1*u);
-    if(kd!=='time'&&S.serve===i&&!S.done){cx.beginPath();cx.arc(x+st+12*u+cx.measureText(nm[i]).width+12*u,yy+rh/2,5*u,0,7);cx.fillStyle='#ffd23f';cx.fill()}
+    if(kd!=='time'&&S.serve===i&&!fin){cx.beginPath();cx.arc(x+st+12*u+cx.measureText(nm[i]).width+12*u,yy+rh/2,5*u,0,7);cx.fillStyle='#ffd23f';cx.fill()}
     let sx=x+st+12*u+nw;
     cols.forEach(c=>{
       if(c.m){cx.fillStyle='#fff';cx.fillRect(sx,yy,c.w,rh);cx.fillStyle='#0b1020';cx.font=`800 ${30*u}px Archivo, system-ui, sans-serif`}
@@ -751,6 +784,22 @@ function drawBug(W,H){
   const mc=cols[cols.length-1];
   cx.fillStyle='rgba(10,15,30,.25)';cx.fillRect(x+w-mc.w,y+hh+rh-0.5*u,mc.w,1*u);
   cx.restore();
+}
+/* Fin de set, de parte o de cuarto. «Parar» espera unos segundos: así el vídeo recoge el final y, si el último punto
+   era un error, Deshacer llega a tiempo de que la grabación siga como si nada. */
+const END_MS=5000;
+// ¿Ya se está jugando el siguiente? Entonces no se espera más.
+const nextOn=()=>!S.done&&(isTime()?clockMs()>0:S.cur[0]+S.cur[1]+S.games[0]+S.games[1]>0);
+function endOfSet(){
+  if(!cam.rec||cam.rec.state==='inactive'){cam.endAt=0;return}
+  if(seg()<cam.setsAt)cam.setsAt=seg(); // se deshizo el final del set anterior
+  const mode=$('camEnd').value;
+  if(mode==='one'||seg()<=cam.setsAt){cam.endAt=0;return}
+  if(mode==='next'){if(!cam.restart){cam.restart=!S.done;cam.wasPaused=cam.paused;stopRec()}return}
+  if(!cam.endAt)cam.endAt=Date.now()+END_MS;
+  if(Date.now()>=cam.endAt||cam.paused||nextOn()){
+    cam.endAt=0;cam.restart=false;stopRec();toast(`Fin ${segOf()}: grabación parada`);say('Grabación parada');
+  }
 }
 function frame(){
   if(!cam.open)return;
@@ -764,7 +813,7 @@ function frame(){
       drawBug(W,H);
     }
   }
-  if(cam.rec&&$('camSplit').checked&&seg()>cam.setsAt&&!cam.restart){cam.restart=!S.done;cam.wasPaused=cam.paused;stopRec()}
+  endOfSet();
   const now=Date.now();
   if(now-cam.lastInfo>400){cam.lastInfo=now;const ri=$('recInfo');
     if(cam.rec){ri.classList.toggle('on',!cam.paused);ri.classList.toggle('pause',cam.paused);ri.textContent=`${cam.paused?'❚❚ PAUSA':'●'} ${fmtT(recMs())} · ${fmtMB(cam.bytes)}`}
@@ -783,7 +832,30 @@ function names4file(ext){
   const a=initials(S.names[0]),b=initials(S.names[1]);
   return {folder:`${S.date} ${a} vs ${b}`,base:`${S.date}_${a}-${b}_${cam.label.replace(/\s+/g,'').toLowerCase()}`,ext};
 }
-const hasDirAPI='showDirectoryPicker' in window;
+/* App Android: la app instalada (carpeta android/) mete esta web dentro y expone window.VoleyApp
+   (los nombres del puente son los mismos que en la app de vóley, para poder llevar cambios de una a otra).
+   Ahí los vídeos se guardan solos en la galería (Películas/Marcador/…) y los botones de volumen
+   del mando llegan a la app, cosa que Chrome no permite a una web. */
+const APP=window.VoleyApp||null;
+const hasDirAPI=!APP&&'showDirectoryPicker' in window;
+function appCam(){if(APP)try{APP.setCam(!!cam.open,!!cam.open&&$('camBT').value!=='off');APP.setVoice(cam.open?$('camVoice').value:'off')}catch(e){}}
+const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+async function saveToApp(c){
+  if(c.saving)return false;c.saving=true;
+  try{
+    const id=APP.begin(c.folder,`${c.base}.${c.ext}`,c.type);if(!id)throw 0;
+    // A trozos pequeños y dejando respirar a la página: si se está grabando el set siguiente, no se nota.
+    const N=512*1024;
+    for(let o=0;o<c.blob.size;o+=N){
+      if(!APP.write(id,await b64(c.blob.slice(o,o+N)))){APP.abort(id);throw 0}
+      await new Promise(r=>setTimeout(r,0));
+    }
+    const where=APP.finish(id);if(!where)throw 0;
+    c.saved=true;c.where=where;c.blob=null;
+    toast(`${c.label} guardado en la galería`);renderClips();return true;
+  }catch(e){toast(`No se pudo guardar ${c.label}. Prueba con «Guardar».`);return false}
+  finally{c.saving=false}
+}
 function idb(mode,fn){return new Promise((res,rej)=>{const o=indexedDB.open('voley',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');
   o.onsuccess=()=>{const tx=o.result.transaction('kv',mode),rq=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error)};o.onerror=()=>rej(o.error)})}
 async function loadDir(){if(!hasDirAPI)return;try{cam.dir=await idb('readonly',st=>st.get('dir'))||null}catch(e){}dirUI()}
@@ -814,6 +886,226 @@ $('camDir').onclick=async()=>{
   if(await pickDir()){toast(`Los vídeos se guardarán en «${cam.dir.name}»`);
     for(const c of cam.clips)if(!c.saved&&c.blob&&await dirOK(false))await saveToFolder(c)}
 };
+/* ===== Reparar la duración del vídeo =====
+   MediaRecorder de Chrome no apunta la duración en el archivo: el MP4 sale «fragmentado»
+   (sin índice ni duración) y el WebM sin duración ni índice (Cues). Muchos reproductores,
+   Google Fotos incluido, muestran entonces una duración falsa y no dejan avanzar ni unir
+   los vídeos. Al parar, se reescribe la cabecera con la duración y el índice completos.
+   Los datos de imagen y sonido no se tocan ni se copian (se reutilizan trozos del Blob),
+   así que es rápido y no gasta memoria aunque el vídeo ocupe cientos de MB.
+   Si algo falla se guarda el vídeo tal como salió. */
+const u8read=async(b,o,n)=>new Uint8Array(await b.slice(o,o+n).arrayBuffer());
+const u32=(a,o)=>((a[o]<<24)>>>0)+(a[o+1]<<16)+(a[o+2]<<8)+a[o+3];
+const u64=(a,o)=>u32(a,o)*4294967296+u32(a,o+4);
+const i32=(a,o)=>u32(a,o)|0;
+const s4=(a,o)=>String.fromCharCode(a[o],a[o+1],a[o+2],a[o+3]);
+function put32(a,o,v){a[o]=v>>>24&255;a[o+1]=v>>>16&255;a[o+2]=v>>>8&255;a[o+3]=v&255}
+function put64(a,o,v){put32(a,o,Math.floor(v/4294967296));put32(a,o+4,v>>>0)}
+function cat(parts){let n=0;for(const p of parts)n+=p.length;const r=new Uint8Array(n);let o=0;for(const p of parts){r.set(p,o);o+=p.length}return r}
+
+async function fixVideo(blob,type){
+  try{
+    const t0=Date.now(), r=type.includes('mp4')?await fixMp4(blob):type.includes('webm')?await fixWebm(blob):null;
+    if(r){console.log(`Vídeo reparado en ${Date.now()-t0} ms`);return r}
+  }catch(e){console.warn('No se pudo reparar la duración del vídeo',e)}
+  return blob;
+}
+
+/* --- MP4 fragmentado → MP4 normal (moov completo al principio) --- */
+function mp4box(type,...parts){const b=cat(parts),h=new Uint8Array(8);put32(h,0,b.length+8);for(let i=0;i<4;i++)h[4+i]=type.charCodeAt(i);return cat([h,b])}
+function mp4full(type,ver,flags,...parts){const h=new Uint8Array(4);h[0]=ver;h[1]=flags>>16&255;h[2]=flags>>8&255;h[3]=flags&255;return mp4box(type,h,...parts)}
+function mp4tree(a,o,e){ // árbol de cajas (solo contenedores conocidos)
+  const out=[],C=new Set(['moov','trak','mdia','minf','stbl','edts','mvex']);
+  while(o+8<=e){let sz=u32(a,o),h=8;const t=s4(a,o+4);if(sz===1){sz=u64(a,o+8);h=16}else if(sz===0)sz=e-o;
+    if(sz<h||o+sz>e)throw new Error('mp4: caja rota '+t);
+    out.push(C.has(t)?{t,kids:mp4tree(a,o+h,o+sz)}:{t,raw:a.subarray(o,o+sz)});o+=sz}
+  return out;
+}
+const mp4ser=n=>n.raw||mp4box(n.t,...n.kids.map(mp4ser));
+const mp4find=(ns,t)=>ns&&ns.find(n=>n.t===t);
+function mp4setDur(n,off32,off64,v){ // escribe la duración en mvhd/tkhd/mdhd (versión 0 o 1)
+  const a=n.raw.slice();n.raw=a;
+  if(a[8]===1)put64(a,8+off64,v);else put32(a,8+off32,Math.min(v,4294967295));
+}
+async function fixMp4(blob){
+  // 1) recorrer las cajas de primer nivel
+  let o=0,moov=null,ftypEnd=0;const frags=[];
+  while(o+8<=blob.size){
+    const h=await u8read(blob,o,16);let sz=u32(h,0),hl=8;const t=s4(h,4);
+    if(sz===1){sz=u64(h,8);hl=16}else if(sz===0)sz=blob.size-o;
+    if(sz<hl)break;
+    if(o+sz>blob.size){if(t==='mdat'){frags.push({t,o,sz:blob.size-o,hl})}break} // final cortado
+    if(t==='moov')moov=await u8read(blob,o,sz);
+    else if(t==='moof')frags.push({t,o,sz,hl,a:await u8read(blob,o,sz)});
+    else if(t==='mdat')frags.push({t,o,sz,hl});
+    else if(t==='ftyp')ftypEnd=o+sz;
+    o+=sz;
+  }
+  if(!moov||!frags.some(f=>f.t==='moof'))return null; // no es fragmentado: nada que hacer
+  const tree=mp4tree(moov,8,moov.length), mv=mp4find(tree,'mvex');
+  const trex={};
+  if(mv)for(const n of mv.kids)if(n.t==='trex'){const a=n.raw;trex[u32(a,12)]={dsdi:u32(a,16),dur:u32(a,20),size:u32(a,24),flags:u32(a,28)}}
+  const tracks={};
+  for(const tk of tree.filter(n=>n.t==='trak')){
+    const tkhd=mp4find(tk.kids,'tkhd').raw, id=u32(tkhd,tkhd[8]===1?28:20);
+    const mdia=mp4find(tk.kids,'mdia'), mdhd=mp4find(mdia.kids,'mdhd').raw;
+    const ts=u32(mdhd,mdhd[8]===1?28:20), hdlr=s4(mp4find(mdia.kids,'hdlr').raw,16);
+    tracks[id]={tk,mdia,ts,vid:hdlr==='vide',dur:[],size:[],sync:[],cto:[],chunks:[],t:0,t0:null,d0:trex[id]||{dur:0,size:0,flags:0}};
+  }
+  // 2) leer las muestras de cada fragmento
+  const dataStart=frags[0].o, fileEnd=frags.length?frags[frags.length-1].o+frags[frags.length-1].sz:dataStart;
+  for(const f of frags){if(f.t!=='moof')continue;
+    const a=f.a;let p=f.hl,prevEnd=f.o;
+    while(p+8<=a.length){const sz=u32(a,p),t=s4(a,p+4);
+      if(t==='traf'){let q=p+8,tr=null,base=f.o,dflt={};
+        while(q+8<p+sz){const bs=u32(a,q),bt=s4(a,q+4),fl=u32(a,q+8)&0xffffff,v=a[q+8];let r=q+12;
+          if(bt==='tfhd'){tr=tracks[u32(a,r)];r+=4;dflt={...tr.d0};
+            if(fl&1){base=u64(a,r);r+=8}else base=(fl&0x20000)?f.o:prevEnd;
+            if(fl&2)r+=4;if(fl&8){dflt.dur=u32(a,r);r+=4}if(fl&0x10){dflt.size=u32(a,r);r+=4}if(fl&0x20){dflt.flags=u32(a,r);r+=4}}
+          else if(bt==='tfdt'&&tr){const bmdt=v===1?u64(a,r):u32(a,r);
+            if(tr.t0===null){tr.t0=bmdt;tr.t=bmdt}
+            else if(bmdt>tr.t&&tr.dur.length)tr.dur[tr.dur.length-1]+=bmdt-tr.t; // hueco: alarga la última muestra
+            tr.t=Math.max(tr.t,bmdt)}
+          else if(bt==='trun'&&tr){const n=u32(a,r);r+=4;let off=prevEnd;
+            if(fl&1){off=base+i32(a,r);r+=4}
+            let ff=null;if(fl&4){ff=u32(a,r);r+=4}
+            const start=off;let nOk=0;
+            for(let i=0;i<n;i++){
+              const d=fl&0x100?u32(a,(r+=4)-4):dflt.dur, s=fl&0x200?u32(a,(r+=4)-4):dflt.size;
+              let sf=fl&0x400?u32(a,(r+=4)-4):dflt.flags;if(i===0&&ff!==null)sf=ff;
+              const c=fl&0x800?(v===1?i32(a,(r+=4)-4):u32(a,(r+=4)-4)):0;
+              if(off+s>fileEnd)break; // muestra cortada al final
+              tr.dur.push(d);tr.size.push(s);tr.sync.push(!(sf&0x10000));tr.cto.push(c);tr.t+=d;off+=s;nOk++;
+            }
+            if(nOk)tr.chunks.push({off:start,n:nOk});
+            prevEnd=off;}
+          if(bs<8)break;q+=bs}
+      }
+      if(sz<8)break;p+=sz}
+  }
+  // 3) nuevo moov con las tablas completas
+  const mvhd=mp4find(tree,'mvhd'), mts=u32(mvhd.raw,mvhd.raw[8]===1?28:20);
+  const hdrGuess=moov.length+Object.values(tracks).reduce((s,t)=>s+t.size.length*12+t.chunks.length*20,0)+4096;
+  const big=blob.size-dataStart+hdrGuess>4294000000;
+  const ftyp=mp4box('ftyp',new TextEncoder().encode('isom'),new Uint8Array([0,0,2,0]),new TextEncoder().encode('isomiso2avc1mp41'));
+  const build=shift=>{
+    let movDur=0;
+    for(const id in tracks){const T=tracks[id],N=T.size.length;
+      const mdDur=T.dur.reduce((s,d)=>s+d,0), lead=Math.round((T.t0||0)*mts/T.ts), tkDur=Math.round(mdDur*mts/T.ts)+lead;
+      movDur=Math.max(movDur,tkDur);
+      // stts
+      const stts=[];for(const d of T.dur){const l=stts[stts.length-1];if(l&&l[1]===d)l[0]++;else stts.push([1,d])}
+      const sttsB=new Uint8Array(4+stts.length*8);put32(sttsB,0,stts.length);stts.forEach((e,i)=>{put32(sttsB,4+i*8,e[0]);put32(sttsB,8+i*8,e[1])});
+      const stszB=new Uint8Array(8+N*4);put32(stszB,4,N);T.size.forEach((s,i)=>put32(stszB,8+i*4,s));
+      const stsc=[];T.chunks.forEach((c,i)=>{const l=stsc[stsc.length-1];if(!l||l[1]!==c.n)stsc.push([i+1,c.n])});
+      const stscB=new Uint8Array(4+stsc.length*12);put32(stscB,0,stsc.length);stsc.forEach((e,i)=>{put32(stscB,4+i*12,e[0]);put32(stscB,8+i*12,e[1]);put32(stscB,12+i*12,1)});
+      const cw=big?8:4,stcoB=new Uint8Array(4+T.chunks.length*cw);put32(stcoB,0,T.chunks.length);
+      T.chunks.forEach((c,i)=>{const no=c.off-dataStart+shift;big?put64(stcoB,4+i*8,no):put32(stcoB,4+i*4,no)});
+      const boxes=[];
+      const stbl=mp4find(mp4find(T.mdia.kids,'minf').kids,'stbl');
+      boxes.push(mp4find(stbl.kids,'stsd').raw,mp4full('stts',0,0,sttsB));
+      if(T.cto.some(c=>c)){const neg=T.cto.some(c=>c<0),ct=[];for(const c of T.cto){const l=ct[ct.length-1];if(l&&l[1]===c)l[0]++;else ct.push([1,c])}
+        const b=new Uint8Array(4+ct.length*8);put32(b,0,ct.length);ct.forEach((e,i)=>{put32(b,4+i*8,e[0]);put32(b,8+i*8,e[1]>>>0)});boxes.push(mp4full('ctts',neg?1:0,0,b))}
+      if(T.vid&&T.sync.some(s=>!s)){const ks=[];T.sync.forEach((s,i)=>s&&ks.push(i+1));const b=new Uint8Array(4+ks.length*4);put32(b,0,ks.length);ks.forEach((k,i)=>put32(b,4+i*4,k));boxes.push(mp4full('stss',0,0,b))}
+      boxes.push(mp4full('stsc',0,0,stscB),mp4full('stsz',0,0,stszB),mp4full(big?'co64':'stco',0,0,stcoB));
+      stbl.raw=mp4box('stbl',...boxes);
+      mp4setDur(mp4find(T.mdia.kids,'mdhd'),16,24,mdDur);
+      mp4setDur(mp4find(T.tk.kids,'tkhd'),20,28,tkDur);
+      T.tk.kids=T.tk.kids.filter(n=>n.t!=='edts');
+      if(lead>0){const e=new Uint8Array(28);put32(e,0,2);put32(e,4,lead);put32(e,8,0xffffffff);put32(e,12,0x10000);put32(e,16,Math.round(mdDur*mts/T.ts));put32(e,20,0);put32(e,24,0x10000);
+        T.tk.kids.splice(1,0,{t:'edts',raw:mp4box('edts',mp4full('elst',0,0,e))})}
+    }
+    mp4setDur(mvhd,16,24,movDur);
+    return mp4box('moov',...tree.filter(n=>n.t!=='mvex').map(mp4ser));
+  };
+  let nm=build(0);nm=build(ftyp.length+nm.length); // el tamaño no cambia entre pasadas
+  // 4) archivo nuevo: ftyp + moov + fragmentos originales (las cajas moof pasan a 'free')
+  const parts=[ftyp,nm];let run=dataStart;
+  for(const f of frags)if(f.t==='moof'){if(f.hl!==8)return null;parts.push(blob.slice(run,f.o));const fr=f.a.slice(0,8);fr.set([102,114,101,101],4);parts.push(fr);run=f.o+8}
+  parts.push(blob.slice(run,fileEnd));
+  return new Blob(parts,{type:'video/mp4'});
+}
+
+/* --- WebM: duración + índice (Cues) --- */
+class EbmlReader{
+  constructor(b){this.b=b;this.ws=0;this.w=new Uint8Array(0)}
+  async at(p,n){if(p<this.ws||p+n>this.ws+this.w.length){this.ws=p;this.w=await u8read(this.b,p,Math.max(n,1<<20))}return this.w.subarray(p-this.ws,p-this.ws+n)}
+  async el(p){ // {id, size (null=desconocido), hl}
+    const a=await this.at(p,12);if(!a.length)return null;
+    let l=1;while(l<=4&&!(a[0]&(0x80>>(l-1))))l++;if(l>4)throw new Error('webm: id roto');
+    let id=0;for(let i=0;i<l;i++)id=id*256+a[i];
+    const s0=a[l];let m=1;while(m<=8&&!(s0&(0x80>>(m-1))))m++;if(m>8)throw new Error('webm: tamaño roto');
+    let sz=s0&(0xff>>m),all1=sz===(0xff>>m);for(let i=1;i<m;i++){sz=sz*256+a[l+i];if(a[l+i]!==255)all1=false}
+    return {id,size:all1?null:sz,hl:l+m};
+  }
+}
+function ebId(id){const a=[];while(id>0){a.unshift(id&255);id=Math.floor(id/256)}return a}
+function ebSize8(n){const a=new Uint8Array(8);a[0]=1;let v=n;for(let i=7;i>=1;i--){a[i]=v%256;v=Math.floor(v/256)}return a}
+function ebEl(id,data){let n=data.length,sz;if(n<127)sz=[0x80|n];else if(n<16383)sz=[0x40|n>>8,n&255];else sz=[...ebSize8(n)];return cat([new Uint8Array(ebId(id)),new Uint8Array(sz),data])}
+function ebUint(id,v,len){const a=new Uint8Array(len||8);for(let i=a.length-1;i>=0;i--){a[i]=v%256;v=Math.floor(v/256)}if(!len){let k=0;while(k<7&&a[k]===0)k++;return ebEl(id,a.subarray(k))}return ebEl(id,a)}
+async function fixWebm(blob){
+  const R=new EbmlReader(blob);
+  const head=await R.el(0);if(!head||head.id!==0x1A45DFA3)return null;
+  const ebmlEnd=head.hl+head.size, seg=await R.el(ebmlEnd);if(!seg||seg.id!==0x18538067)return null;
+  const segData=ebmlEnd+seg.hl, segEnd=seg.size===null?blob.size:Math.min(blob.size,segData+seg.size);
+  const LEVEL1=new Set([0x114D9B74,0x1549A966,0x1654AE6B,0x1F43B675,0x1C53BB6B,0x1941A469,0x1043A770,0x1254C367,0xEC]);
+  let info=null,tracks=null,tcs=1e6,vtrack=0;const keep=[],clusters=[];let maxTs=0,lastV=0,prevV=0;
+  let p=segData;
+  while(p<segEnd){
+    const e=await R.el(p);if(!e)break;
+    if(e.id===0x1F43B675){ // Cluster (puede tener tamaño desconocido)
+      const c={o:p,hl:e.hl,tc:0,key:null};let q=p+e.hl;const end=e.size===null?segEnd:Math.min(segEnd,q+e.size);
+      while(q<end){const k=await R.el(q);if(!k)break;
+        if(e.size===null&&LEVEL1.has(k.id))break;
+        if(k.size===null||q+k.hl+k.size>end){q=end;break}
+        const d=q+k.hl;
+        if(k.id===0xE7){const a=await R.at(d,k.size);c.tc=0;for(const x of a)c.tc=c.tc*256+x}
+        else if(k.id===0xA3||k.id===0xA0){
+          let bp=d,bl=k.size;
+          let ref=false; // en BlockGroup, un ReferenceBlock indica que no es fotograma clave
+          if(k.id===0xA0){let r=d;bp=-1;while(r<d+k.size){const g=await R.el(r);if(g.id===0xA1){bp=r+g.hl;bl=g.size}else if(g.id===0xFB)ref=true;r+=g.hl+g.size}}
+          if(bp>=0){const a=await R.at(bp,Math.min(bl,12));let m=1;while(m<=8&&!(a[0]&(0x80>>(m-1))))m++;
+            let tn=a[0]&(0xff>>m);for(let i=1;i<m;i++)tn=tn*256+a[i];
+            const rel=(a[m]<<8|a[m+1])<<16>>16, ts=c.tc+rel;maxTs=Math.max(maxTs,ts);
+            if(tn===vtrack){if(ts>lastV){prevV=lastV;lastV=ts}if(c.key===null&&(k.id===0xA3?a[m+2]&0x80:!ref))c.key=ts}}
+        }
+        q=d+k.size}
+      c.end=q;clusters.push(c);p=q;continue;
+    }
+    if(e.size===null)return null;
+    const all=await u8read(blob,p,e.hl+e.size);
+    if(e.id===0x1549A966){info=all;let r=e.hl;while(r<all.length){const k=await new EbmlReader(new Blob([all])).el(r);if(k.id===0x2AD7B1){tcs=0;for(const x of all.subarray(r+k.hl,r+k.hl+k.size))tcs=tcs*256+x}r+=k.hl+k.size}}
+    else if(e.id===0x1654AE6B){tracks=all;
+      const TR=new EbmlReader(new Blob([all]));let r=e.hl;
+      while(r<all.length){const te=await TR.el(r);if(te.id===0xAE){let s=r+te.hl,num=0,typ=0;
+          while(s<r+te.hl+te.size){const k=await TR.el(s);const v=all.subarray(s+k.hl,s+k.hl+k.size);
+            if(k.id===0xD7)num=v.reduce((x,y)=>x*256+y,0);if(k.id===0x83)typ=v.reduce((x,y)=>x*256+y,0);s+=k.hl+k.size}
+          if(typ===1&&!vtrack)vtrack=num}
+        r+=te.hl+te.size}}
+    else if(e.id===0x1254C367||e.id===0x1043A770||e.id===0x1941A469)keep.push(all); // Tags, Chapters, Attachments
+    p+=e.hl+e.size;
+  }
+  if(!info||!tracks||!clusters.length)return null;
+  // Info nuevo con Duration
+  const IR=new EbmlReader(new Blob([info])),ih=await IR.el(0),ikids=[];let r=ih.hl;
+  while(r<info.length){const k=await IR.el(r);if(k.id!==0x4489)ikids.push(info.subarray(r,r+k.hl+k.size));r+=k.hl+k.size}
+  const step=lastV-prevV>0&&lastV-prevV<1000?lastV-prevV:0;
+  const durB=new Uint8Array(8);new DataView(durB.buffer).setFloat64(0,(maxTs+step)*1e6/tcs*(tcs/1e6));
+  const newInfo=ebEl(0x1549A966,cat([...ikids,ebEl(0x4489,durB)]));
+  // SeekHead de tamaño fijo (posiciones en 8 bytes)
+  const seekHead=pos=>ebEl(0x114D9B74,cat(pos.map(([id,ps])=>ebEl(0x4DBB,cat([ebEl(0x53AB,new Uint8Array(ebId(id))),ebUint(0x53AC,ps,8)])))));
+  const shLen=seekHead([[0x1549A966,0],[0x1654AE6B,0],[0x1C53BB6B,0]]).length;
+  let pos=shLen+newInfo.length+tracks.length;for(const k of keep)pos+=k.length;
+  const parts=[],cues=[];
+  for(const c of clusters){
+    const body=c.end-c.o-c.hl, hdr=cat([new Uint8Array([0x1F,0x43,0xB6,0x75]),ebSize8(body)]);
+    if(c.key!==null||!vtrack)cues.push(ebEl(0xBB,cat([ebUint(0xB3,c.key!==null?c.key:c.tc),ebEl(0xB7,cat([ebUint(0xF7,vtrack||1),ebUint(0xF1,pos)]))])));
+    parts.push(hdr,blob.slice(c.o+c.hl,c.end));pos+=hdr.length+body;
+  }
+  const cuesB=ebEl(0x1C53BB6B,cat(cues)), sh=seekHead([[0x1549A966,shLen],[0x1654AE6B,shLen+newInfo.length],[0x1C53BB6B,pos]]);
+  const segSize=pos+cuesB.length;
+  return new Blob([blob.slice(0,ebmlEnd),new Uint8Array([0x18,0x53,0x80,0x67]),ebSize8(segSize),sh,newInfo,tracks,...keep,...parts,cuesB],{type:'video/webm'});
+}
 const recMs=()=>(cam.paused?cam.pauseAt:Date.now())-cam.t0-cam.pausedMs;
 function pickMime(){
   if(!window.MediaRecorder)return null;
@@ -832,7 +1124,7 @@ async function startRec2(fromClick,startPaused){
   try{rec=new MediaRecorder(cs,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:Q[cam.q].br,audioBitsPerSecond:96000})}
   catch(e){toast('No se pudo empezar a grabar.');return}
   cam.chunks=[];cam.bytes=0;cam.setsAt=seg();
-  cam.label=$('camSplit').checked?segLabel():`Vídeo ${cam.clips.length+1}`;
+  cam.label=$('camEnd').value!=='one'?segLabel():`Vídeo ${cam.clips.length+1}`;
   const ext0=(mime||'').includes('mp4')?'mp4':'webm', nm0=names4file(ext0);
   if(fromClick&&cam.dir)await dirOK(true);
   cam.t0=Date.now();cam.paused=false;cam.pausedMs=0;
@@ -841,15 +1133,19 @@ async function startRec2(fromClick,startPaused){
   rec.onstop=async()=>{
     const type=(rec.mimeType||mime||'video/webm').split(';')[0];
     const dur=recMs(), ext=type.includes('mp4')?'mp4':'webm';
-    const blob=new Blob(cam.chunks,{type});cam.chunks=[];
+    const raw=new Blob(cam.chunks,{type});cam.chunks=[];
     cam.rec=null;cam.paused=false;cs.getVideoTracks().forEach(t=>t.stop());
-    if(blob.size){
+    recBtnUI();
+    // Con «seguir en otro vídeo», lo siguiente empieza a grabarse ya, mientras se prepara este.
+    if(cam.restart){const wasP=cam.wasPaused;cam.restart=false;if(cam.open&&!S.done)startRec(false,wasP)}
+    if(raw.size){
+      const blob=await fixVideo(raw,type);
       const c={blob,base:nm0.base,folder:nm0.folder,ext,label,dur,size:blob.size,type};
       cam.clips.push(c);renderClips();
-      if(cam.dir&&await dirOK(false))await saveToFolder(c);
+      if(APP)await saveToApp(c);
+      else if(cam.dir&&await dirOK(false))await saveToFolder(c);
     }
     renderClips();recBtnUI();
-    if(cam.restart){const wasP=cam.wasPaused;cam.restart=false;if(cam.open&&!S.done)startRec(false,wasP)}
   };
   rec.start(1000);cam.rec=rec;
   if(startPaused){try{rec.pause();cam.paused=true;cam.pauseAt=Date.now()}catch(e){}}
@@ -870,6 +1166,7 @@ $('clips').addEventListener('click',async e=>{
   if(db){cam.clips.splice(+db.dataset.d,1);renderClips();return}
   if(!sb)return;
   const c=cam.clips[+sb.dataset.s];if(!c||!c.blob)return;
+  if(APP){await saveToApp(c);return}
   if(hasDirAPI){
     if(!cam.dir&&!(await pickDir()))return;
     if(await dirOK(true)){if(await saveToFolder(c))return}
@@ -890,12 +1187,12 @@ async function openCam(){
   cam.q=$('camQ').value;
   try{await startStream()}
   catch(e){toast('No se pudo abrir la cámara. Revisa el permiso de cámara, o usa la versión de GitHub.');return}
-  cam.open=true;$('cam').classList.add('show');loadDir();wake();camUI();renderClips();recBtnUI();
+  cam.open=true;$('cam').classList.add('show');appCam();loadDir();wake();camUI();renderClips();recBtnUI();
   cancelAnimationFrame(cam.raf);cam.raf=requestAnimationFrame(frame);
 }
 function closeCam(){
   cam.restart=false;stopRec();
-  cam.open=false;cancelAnimationFrame(cam.raf);
+  cam.open=false;appCam();cancelAnimationFrame(cam.raf);
   setTimeout(stopStream,300);
   try{cam.lock&&cam.lock.release()}catch(e){}cam.lock=null;
   $('cam').classList.remove('show');
@@ -925,15 +1222,140 @@ $('pauseBtn').onclick=()=>{
   }catch(e){toast('Este móvil no permite pausar la grabación.')}
   cam.lastInfo=0;recBtnUI();
 };
+/* Mando Bluetooth de cámara (disparador tipo selfie). Se conecta al móvil como un teclado
+   y manda «subir volumen» (botón iOS) o «Intro» (botón Android) al pulsarlo. */
+const BTKEYS=new Set(['AudioVolumeUp','AudioVolumeDown','VolumeUp','VolumeDown','Enter','NumpadEnter',' ','MediaPlayPause','MediaPlay','Camera']);
+const BTCODES=new Set([13,24,25,32,174,175,179,183]);
+const isBT=e=>BTKEYS.has(e.key)||BTCODES.has(e.keyCode);
+try{const v=localStorage.getItem('multi-bt');if(v)$('camBT').value=v}catch(e){}
+$('camBT').onchange=e=>{try{localStorage.setItem('multi-bt',e.target.value)}catch(_){};e.target.blur();appCam()};
+let btLast=0;
+function btPress(e){
+  // Algunos mandos mandan dos teclas por pulsación (volumen + Intro): cuenta solo una.
+  const now=Date.now();if(now-btLast<350)return;btLast=now;
+  if(!cam.rec){startRec(true);toast('Mando: grabando');return}
+  if($('camBT').value==='stop'){cam.restart=false;stopRec();toast('Mando: grabación parada');return}
+  if(typeof MediaRecorder.prototype.pause==='function'){$('pauseBtn').click();toast(cam.paused?'Mando: pausa':'Mando: sigue grabando')}
+  else{cam.restart=false;stopRec();toast('Mando: grabación parada')}
+}
+// Solo se ignora el mando si se está escribiendo texto. Antes también se ignoraba con el foco en
+// el desplegable de calidad o en una casilla, y tras tocarlos el mando dejaba de ir.
+const typing=e=>!!(e.target&&e.target.closest&&e.target.closest('textarea,input:not([type=checkbox]):not([type=range]):not([type=color])'));
+const btActive=e=>cam.open&&$('camBT').value!=='off'&&isBT(e)&&!typing(e);
+window.addEventListener('keydown',e=>{
+  // Diagnóstico: si llega una tecla que no reconocemos, se enseña para poder añadirla.
+  if(cam.open&&$('camBT').value!=='off'&&!isBT(e)&&!typing(e)&&!e.repeat)toast(`Tecla recibida: ${e.key||'?'} (${e.keyCode}) · no reconocida`);
+  if(!btActive(e))return;
+  if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+  e.preventDefault();e.stopPropagation(); // que Intro no pulse el botón que tenga el foco ni cambie el volumen
+  if(!e.repeat)btPress(e);
+},true);
+window.addEventListener('keyup',e=>{if(btActive(e)){e.preventDefault();e.stopPropagation()}},true);
+// En la app Android, los botones de volumen llegan por aquí (la app los coge antes que el sistema).
+window.voleyBT=()=>{if(cam.open&&$('camBT').value!=='off')btPress()};
+// Botón «atrás» de Android en la app: cierra la cámara en vez de salir, y no deja salir grabando.
+window.voleyBack=()=>{
+  if(document.querySelector('.modal.show')){document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));return true}
+  if(!cam.open)return false;
+  if(cam.rec){toast('Para la grabación antes de salir.');return true}
+  if(cam.clips.some(c=>!c.saved)){toast('Hay vídeos sin guardar. Guárdalos o bórralos antes.');return true}
+  closeCam();return true;
+};
 document.querySelector('.camctl').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&!b.disabled)point(+b.dataset.i,+b.dataset.v)});
 $('camUndo').onclick=undo;
+$('camEndP').onclick=endPeriod;
+
+try{const v=localStorage.getItem('multi-fin');if(v&&[...$('camEnd').options].some(o=>o.value===v))$('camEnd').value=v}catch(e){}
+$('camEnd').onchange=e=>{try{localStorage.setItem('multi-fin',e.target.value)}catch(_){};e.target.blur()};
+
+/* ===== Control por voz (solo en la app Android) =====
+   La app escucha por el auricular Bluetooth, reconoce la palabra sin conexión y llama a
+   window.voleyVoice(). Aquí se decide qué hacer. Un punto de más es peor que una orden perdida:
+   ante la duda no se hace nada, y siempre se contesta por el auricular con el tanteo. */
+const POINT_GAP=3000; // dos puntos seguidos en menos de 3 s no son de un partido real
+const voice={pointAt:0,undoAt:0,state:null,route:null};
+function say(t){if(APP&&APP.say)try{APP.say(t)}catch(e){}}
+const side=i=>i?'visitante':'local';
+// El tanteo dicho como se dice en cada deporte, siempre primero el local.
+function spoken(){
+  if(kind()==='tenis'&&!S.tb){
+    const a=S.cur[0],b=S.cur[1];
+    if(a>=3&&b>=3)return a===b?(S.gold?'Punto de oro':'Iguales'):`Ventaja ${side(a>b?0:1)}`;
+    return `${ptLabel(0)}, ${ptLabel(1)}`;
+  }
+  return `${S.cur[0]}, ${S.cur[1]}`;
+}
+const shown=()=>kind()==='tenis'?`${ptLabel(0)}-${ptLabel(1)} (juegos ${S.games[0]}-${S.games[1]})`:`${S.cur[0]}-${S.cur[1]}`;
+const answer=(txt,said)=>{toast(`Voz: ${txt}`);say(said||txt)};
+const VNUM={uno:1,dos:2,tres:3};
+async function voiceCmd(cmd){
+  if(!cam.open)return;
+  const [w,num]=cmd.split(' '), v=VNUM[num];
+  const now=Date.now(), recNote=!cam.rec?'. Sin grabar':cam.paused?'. En pausa':'';
+  if(w==='local'||w==='visitante'){
+    const i=w==='local'?0:1, inc=K().inc;
+    if(num&&!inc)return; // «local dos» solo es una orden en baloncesto
+    if(S.done){answer('partido terminado');return}
+    if(inc&&!inc.includes(v)){answer(`di «${w} uno», «dos» o «tres»`,'¿Uno, dos o tres?');return}
+    if(now-voice.pointAt<POINT_GAP){answer('punto ignorado, muy seguido','Ignorado');return}
+    voice.pointAt=now;
+    const sets=S.sets.length,gm=S.games[0]+S.games[1];point(i,v||1);
+    if(S.sets.length>sets){const l=S.sets[S.sets.length-1];answer(`${S.names[i]} · fin de set ${l[0]}-${l[1]}`,`${S.done?'Fin del partido':'Fin del set'}. ${l[0]}, ${l[1]}`)}
+    else if(S.games[0]+S.games[1]>gm)answer(`juego ${S.names[i]} · ${S.games[0]}-${S.games[1]}`,`Juego ${side(i)}. ${S.games[0]}, ${S.games[1]}${S.tb?'. Tie break':''}${recNote}`);
+    else answer(`${inc?'+'+v:'punto'} ${S.names[i]} · ${shown()}`,spoken()+recNote);
+  }else if(w==='deshacer'){
+    if(now-voice.undoAt<1500)return;
+    if(!past.length){answer('nada que deshacer');return}
+    voice.undoAt=now;voice.pointAt=0;undo();
+    answer(`deshecho · ${shown()}`,`Corregido. ${spoken()}`);
+  }else if(w==='graba'){
+    if(cam.rec){if(cam.paused)$('pauseBtn').click();answer('grabando');return}
+    if(cam.starting)return;
+    await startRec(false);answer(cam.rec?'grabando':'no se pudo grabar');
+  }else if(w==='pausa'){
+    if(!cam.rec){answer('no se está grabando');return}
+    if(!cam.paused)$('pauseBtn').click();
+    answer(cam.paused?'en pausa':'no se pudo pausar');
+  }
+}
+function voiceUI(){
+  const el=$('voiceInfo'), st=voice.state, r=voice.route, bt=$('camVoice').value==='bt';
+  el.hidden=!APP||$('camVoice').value==='off'||!st;if(el.hidden)return;
+  let cls=st.s==='ready'?'ok':st.s==='loading'?'':'bad', t={
+    loading:'Voz: preparando…',
+    ready:`Voz lista (${bt?'auricular':'micro del móvil'})`,
+    nobt:'Voz: conecta el auricular Bluetooth',
+    lost:'Voz: sin señal del auricular. Reintentando…',
+    perm:'Voz: falta el permiso de micrófono',
+    error:`Voz: no funciona (${st.msg||'error'})`}[st.s]||'';
+  // Qué micro coge cada cosa lo decide el móvil: si el vídeo se queda sin sonido o con el del auricular, se avisa.
+  if(st.s==='ready'&&r){
+    if(r.videoSilenced){cls='bad';t+=' · OJO: vídeo sin sonido'}
+    else if(bt&&r.video==='bt'){cls='bad';t+=' · OJO: el vídeo graba el sonido del auricular'}
+    else if(bt&&r.video==='phone')t+=' · Vídeo: micro del móvil';
+  }
+  el.className='vnote '+cls;el.textContent=t;
+}
+window.voleyVoice=m=>{
+  if(m.t==='cmd')voiceCmd(m.w);
+  else if(m.t==='state'){
+    const was=voice.state&&voice.state.s;voice.state=m;
+    if(was==='ready'&&(m.s==='lost'||m.s==='nobt'))toast('Auricular desconectado: la voz no funciona');
+    voiceUI();
+  }else if(m.t==='route'){voice.route=m;voiceUI()}
+};
+if(APP&&APP.setVoice){
+  $('camVoice').hidden=false;
+  try{const v=localStorage.getItem('multi-voz');if(v&&[...$('camVoice').options].some(o=>o.value===v))$('camVoice').value=v}catch(e){}
+  $('camVoice').onchange=e=>{try{localStorage.setItem('multi-voz',e.target.value)}catch(_){};e.target.blur();voice.state=voice.route=null;appCam();voiceUI()};
+}
 $('camSrv').onclick=()=>$('srv').click();
 $('camFlip').onclick=async()=>{cam.facing=cam.facing==='environment'?'user':'environment';try{await startStream()}catch(e){toast('No se pudo cambiar de cámara.')}};
 $('camQ').onchange=async()=>{cam.q=$('camQ').value;try{await startStream()}catch(e){toast('No se pudo cambiar la calidad.')}};
 
 render();
 if(firstRun)openNew(true);
-if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(!APP&&'serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
 </body>

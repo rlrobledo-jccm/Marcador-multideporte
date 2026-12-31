@@ -1,15 +1,17 @@
 // Guarda la app en el móvil para que funcione sin conexión en el pabellón.
-const CACHE = 'voley-v9';
+const CACHE = 'multi-v10';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 
+// Solo borra lo suyo: la app de vóley comparte dirección y guarda aquí su propia copia.
+// 'voley-v9' es como se llamaba antes la copia de esta app.
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => (k.startsWith('multi-') && k !== CACHE) || k === 'voley-v9').map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
