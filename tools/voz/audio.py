@@ -13,13 +13,13 @@ from piper import PiperVoice, SynthesisConfig
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 VOICES = {"es_ES-davefx-medium": [None], "es_ES-carlfm-x_low": [None], "es_ES-sharvard-medium": [0, 1],
           "es_MX-ald-medium": [None], "es_MX-claude-high": [None], "es_AR-daniela-high": [None]}
-CMDS = ["local", "visitante", "deshacer", "graba", "pausa", "reloj"]
+CMDS = ["local", "visitante", "deshacer", "graba", "pausa", "cronómetro"]
 BASKET = [f"{e} {n}" for e in ("local", "visitante") for n in ("uno", "dos", "tres")]
 BASKET += ["falta local", "falta visitante"]
 # Frases con palabras clave dentro, y palabras parecidas que NO están en la lista de VoiceWords.
 NEG = ["vamos equipo", "muy bien, muy bien", "el equipo local saca ahora", "venga, a por ellos", "esto graba solo",
        "qué buen saque", "los visitantes van ganando", "haz una pausa", "genial", "normal", "legal", "cristal",
-       "metal", "elegante", "gigante", "restaurante", "ignorante", "postal", "canal", "aprender", "la falta", "falta", "alta", "hojas", "palabra", "cama", "local no, hombre", "vencer", "crecer", "grabas", "raba", "pausado",
+       "metal", "elegante", "gigante", "restaurante", "ignorante", "postal", "canal", "aprender", "la falta", "tiempo muerto", "falta", "alta", "hojas", "palabra", "cama", "local no, hombre", "vencer", "crecer", "grabas", "raba", "pausado",
        "aplauso", "fuera, fuera", "ha entrado", "toma ya", "cuánto van", "veinticuatro a veintidós",
        "árbitro", "cámbiate de campo", "nacional", "volante"]
 SR = 16000

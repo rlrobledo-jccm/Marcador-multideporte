@@ -73,7 +73,7 @@ Con el auricular puesto, abre **Vídeo** y espera a que ponga «Voz lista». Di 
 | **LOCAL** / **VISITANTE** | Suma un punto o un gol a ese equipo |
 | **LOCAL UNO / DOS / TRES** (igual con VISITANTE) | Baloncesto: suma la canasta. «LOCAL» a secas no suma: la app pregunta cuántos |
 | **FALTA LOCAL** / **FALTA VISITANTE** | Baloncesto y fútbol sala: suma una falta de equipo |
-| **RELOJ** | Baloncesto y fútbol sala: pone en marcha o para el reloj |
+| **CRONÓMETRO** | Baloncesto y fútbol sala: pone en marcha o para el reloj |
 | **DESHACER** | Quita el último cambio |
 | **GRABA** | Empieza a grabar, o sigue si estaba en pausa |
 | **PAUSA** | Pone en pausa la grabación (no el reloj del partido) |
