@@ -41,7 +41,7 @@ jobs:
         run: python tools/voz/audio.py /tmp/audio /tmp/voces
       - name: Medir
         run: |
-          javac -cp '/tmp/lib/*' -d /tmp/cls tools/voz/Prueba.java android/app/src/main/java/es/marcadordeporte/app/VoiceWords.java
+          javac -cp '/tmp/lib/*' -d /tmp/cls tools/voz/Palabras.java android/app/src/main/java/es/marcadordeporte/app/VoiceWords.java
           set -o pipefail
-          java -cp '/tmp/cls:/tmp/lib/*' Prueba android/voz/model-es /tmp/audio 2>&1 | grep -v '^LOG ' | tee /tmp/salida.txt
-          sed -n '/^| Cond/,$p' /tmp/salida.txt >> "$GITHUB_STEP_SUMMARY"
+          java -cp '/tmp/cls:/tmp/lib/*' Palabras android/voz/model-es /tmp/audio 2>&1 | grep -v '^LOG ' | tee /tmp/salida.txt
+          true
