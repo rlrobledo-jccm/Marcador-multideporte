@@ -16,7 +16,8 @@ public final class VoiceWords {
 
     public static final float RATE = 16000f;
 
-    private static final String[] KEYS = {"local", "visitante", "deshacer", "graba", "pausa", "reloj"};
+    /** «cronómetro» y no «reloj» ni «tiempo»: con ruido se oye bastante mejor, y «tiempo» salta con «tiempo muerto». */
+    private static final String[] KEYS = {"local", "visitante", "deshacer", "graba", "pausa", "cronómetro"};
     /** Solo vale junto a un equipo: «falta local». Suelta no hace nada, que se grita mucho en la pista. */
     private static final String FOUL = "falta";
 

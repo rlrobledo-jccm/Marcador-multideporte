@@ -1314,13 +1314,13 @@ async function voiceCmd(cmd){
     if(now-voice.foulAt<POINT_GAP){answer('falta ignorada, muy seguida','Ignorado');return}
     voice.foulAt=now;foul(i);
     answer(`falta ${S.names[i]} · ${S.fouls[i]}`,`Falta ${side(i)}, ${S.fouls[i]}`);
-  }else if(w==='reloj'){
+  }else if(w==='cronómetro'){
     if(!K().down||now-voice.clockAt<1500)return; // solo con reloj parado; a tiempo corrido no hace falta
     if(S.done){answer('partido terminado');return}
     voice.clockAt=now;
     const was=S.clock.run;toggleClock();
     if(S.clock.run===was)answer('se acabó el tiempo');
-    else answer(`reloj ${was?'parado':'en marcha'} · ${clockStr()}`,was?'Reloj parado':'Reloj en marcha');
+    else answer(`crono ${was?'parado':'en marcha'} · ${clockStr()}`,was?'Parado':'En marcha');
   }else if(w==='deshacer'){
     if(now-voice.undoAt<1500)return;
     if(!past.length){answer('nada que deshacer');return}

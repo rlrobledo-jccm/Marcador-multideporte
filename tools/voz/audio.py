@@ -13,14 +13,13 @@ from piper import PiperVoice, SynthesisConfig
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 VOICES = {"es_ES-davefx-medium": [None], "es_ES-carlfm-x_low": [None], "es_ES-sharvard-medium": [0, 1],
           "es_MX-ald-medium": [None], "es_MX-claude-high": [None], "es_AR-daniela-high": [None]}
-CMDS = ["local", "visitante", "deshacer", "graba", "pausa", "reloj"]
+CMDS = ["local", "visitante", "deshacer", "graba", "pausa", "cronómetro"]
 BASKET = [f"{e} {n}" for e in ("local", "visitante") for n in ("uno", "dos", "tres")]
 BASKET += ["falta local", "falta visitante"]
 # Frases con palabras clave dentro, y palabras parecidas que NO están en la lista de VoiceWords.
-WORDS = ["reloj", "tiempo", "stop", "sigue", "crono", "cronómetro", "parar", "seguir", "arranca", "detener"]
-NEG = ["tiempo muerto", "sigue, sigue", "no pares", "siete", "seguimos", "para ya", "a tiempo", "tres segundos", "vamos equipo", "muy bien, muy bien", "el equipo local saca ahora", "venga, a por ellos", "esto graba solo",
+NEG = ["vamos equipo", "muy bien, muy bien", "el equipo local saca ahora", "venga, a por ellos", "esto graba solo",
        "qué buen saque", "los visitantes van ganando", "haz una pausa", "genial", "normal", "legal", "cristal",
-       "metal", "elegante", "gigante", "restaurante", "ignorante", "postal", "canal", "aprender", "la falta", "falta", "alta", "hojas", "palabra", "cama", "local no, hombre", "vencer", "crecer", "grabas", "raba", "pausado",
+       "metal", "elegante", "gigante", "restaurante", "ignorante", "postal", "canal", "aprender", "la falta", "tiempo muerto", "falta", "alta", "hojas", "palabra", "cama", "local no, hombre", "vencer", "crecer", "grabas", "raba", "pausado",
        "aplauso", "fuera, fuera", "ha entrado", "toma ya", "cuánto van", "veinticuatro a veintidós",
        "árbitro", "cámbiate de campo", "nacional", "volante"]
 SR = 16000
@@ -49,7 +48,7 @@ for name, sids in VOICES.items():
         print("Sin la voz", name); continue
     v = PiperVoice.load(f"{sys.argv[2]}/{name}.onnx")
     for sid in sids:
-        items = [(c, c.capitalize() + ".", s) for c in WORDS for s in (0.8, 0.9, 1.0, 1.1, 1.25)] + [("-", t, 1.0) for t in NEG]
+        items = [(c, c.capitalize() + ".", s) for c in CMDS + BASKET for s in (0.8, 1.0, 1.25)] + [("-", t, 1.0) for t in NEG]
         rng.shuffle(items)
         parts, marks, pos = [np.zeros(SR)], [], SR
         for key, text, speed in items:
@@ -76,4 +75,4 @@ for name, x, marks in tracks:
     for snr in (None, 10):
         y = x if snr is None else x + noise * voiced / 10 ** (snr / 20)
         tag = "limpio" if snr is None else f"ruido{snr:02d}dB"
-        save(f"{tag}-16k__{name}", y, marks); snr and save(f"{tag}-08k__{name}", narrow(y), marks)
+        save(f"{tag}-16k__{name}", y, marks); save(f"{tag}-08k__{name}", narrow(y), marks)
