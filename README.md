@@ -72,13 +72,16 @@ Con el auricular puesto, abre **Vídeo** y espera a que ponga «Voz lista». Di 
 |---|---|
 | **LOCAL** / **VISITANTE** | Suma un punto o un gol a ese equipo |
 | **LOCAL UNO / DOS / TRES** (igual con VISITANTE) | Baloncesto: suma la canasta. «LOCAL» a secas no suma: la app pregunta cuántos |
+| **FALTA LOCAL** / **FALTA VISITANTE** | Baloncesto y fútbol sala: suma una falta de equipo |
+| **RELOJ** | Baloncesto y fútbol sala: pone en marcha o para el reloj |
 | **DESHACER** | Quita el último cambio |
 | **GRABA** | Empieza a grabar, o sigue si estaba en pausa |
 | **PAUSA** | Pone en pausa la grabación (no el reloj del partido) |
 
 - La app contesta por el auricular con el tanteo, primero el local. En tenis y pádel dice «30, 15», «Iguales», «Ventaja local» o «Juego visitante. 3, 2».
 - Mientras contesta no escucha. Dos puntos en menos de 3 segundos cuentan como uno.
-- El reloj, el fin de la parte y las faltas se tocan en la pantalla.
+- Cuando el reloj llega a cero, la app dice «Tiempo». El fin de la parte o del cuarto se toca en la pantalla.
+- A tiempo corrido (fútbol, balonmano) el reloj se maneja en la pantalla.
 - Si se corta el Bluetooth, la voz deja de funcionar y se avisa. No pasa a escuchar por el micro del móvil.
 
 ### Instalarla en el móvil

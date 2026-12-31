@@ -138,6 +138,8 @@ body{margin:0;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right
 .plusn{font:800 14px/1.1 Archivo,system-ui,sans-serif;padding:6px 6px 2px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plusr{display:flex}.plusr button{font-size:20px}
 .plus b{display:block;font-size:26px}
+.plus .pfoul{flex:none;font-size:14px;border-top:1px solid;border-color:color-mix(in srgb,currentColor 35%,transparent)}
+.plus .pfoul.hot{background:#c81e1e;color:#fff}
 .recwrap{display:flex;flex-direction:column;align-items:center;gap:6px;justify-self:center}
 .pz{min-width:96px}
 .pz.on{background:#ffd23f;color:#1a1400}
@@ -395,7 +397,7 @@ function tick(){
   const c=S.clock;
   if(c.run&&K().down&&clockMs()>=plen(S.period)*60000){
     c.acc=plen(S.period)*60000;c.run=false;save();buzz();
-    toast(`¡Tiempo! Fin ${plabel(S.period).toLowerCase()}`);render();return;
+    toast(`¡Tiempo! Fin ${plabel(S.period).toLowerCase()}`);render();if(cam.open)say('Tiempo');return;
   }
   const t=clockStr(),ov=overTime();
   const ck=$('clk');if(ck){ck.textContent=t;ck.classList.toggle('over',ov)}
@@ -711,7 +713,8 @@ function camUI(){
   [0,1].forEach(i=>{const b=$('plus'+i);b.style.background=S.colors[i];b.style.color=ink(S.colors[i]);
     const dis=S.done?' disabled':'';
     b.innerHTML=k.inc?`<div class="plusn">${esc(S.names[i])} · ${scoreTxt(i)}</div><div class="plusr">${k.inc.map(v=>`<button data-i="${i}" data-v="${v}"${dis}>+${v}</button>`).join('')}</div>`
-      :`<button data-i="${i}" data-v="1"${dis}><b>+1</b>${esc(S.names[i])} · ${esc(scoreTxt(i))}</button>`});
+      :`<button data-i="${i}" data-v="1"${dis}><b>+1</b>${esc(S.names[i])} · ${esc(scoreTxt(i))}</button>`;
+    if(k.fouls)b.innerHTML+=`<button class="pfoul${S.fouls[i]>=5?' hot':''}" data-f="${i}"${dis} aria-label="Sumar falta a ${esc(S.names[i])}">+ Falta · ${S.fouls[i]}</button>`});
   $('camUndo').disabled=!past.length;
   const w=segWord(),o=$('camEnd').options;
   o[0].textContent=`Fin de ${w}: parar`;o[1].textContent=`Fin de ${w}: seguir en otro vídeo`;o[2].textContent=`Fin de ${w}: seguir en el mismo vídeo`;
@@ -1261,7 +1264,8 @@ window.voleyBack=()=>{
   if(cam.clips.some(c=>!c.saved)){toast('Hay vídeos sin guardar. Guárdalos o bórralos antes.');return true}
   closeCam();return true;
 };
-document.querySelector('.camctl').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&!b.disabled)point(+b.dataset.i,+b.dataset.v)});
+document.querySelector('.camctl').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&!b.disabled)point(+b.dataset.i,+b.dataset.v);
+  const f=e.target.closest('[data-f]');if(f&&!f.disabled)foul(+f.dataset.f)});
 $('camUndo').onclick=undo;
 $('camEndP').onclick=endPeriod;
 
@@ -1273,7 +1277,7 @@ $('camEnd').onchange=e=>{try{localStorage.setItem('multi-fin',e.target.value)}ca
    window.voleyVoice(). Aquí se decide qué hacer. Un punto de más es peor que una orden perdida:
    ante la duda no se hace nada, y siempre se contesta por el auricular con el tanteo. */
 const POINT_GAP=3000; // dos puntos seguidos en menos de 3 s no son de un partido real
-const voice={pointAt:0,undoAt:0,state:null,route:null};
+const voice={pointAt:0,foulAt:0,clockAt:0,undoAt:0,state:null,route:null};
 function say(t){if(APP&&APP.say)try{APP.say(t)}catch(e){}}
 const side=i=>i?'visitante':'local';
 // El tanteo dicho como se dice en cada deporte, siempre primero el local.
@@ -1303,10 +1307,27 @@ async function voiceCmd(cmd){
     if(S.sets.length>sets){const l=S.sets[S.sets.length-1];answer(`${S.names[i]} · fin de set ${l[0]}-${l[1]}`,`${S.done?'Fin del partido':'Fin del set'}. ${l[0]}, ${l[1]}`)}
     else if(S.games[0]+S.games[1]>gm)answer(`juego ${S.names[i]} · ${S.games[0]}-${S.games[1]}`,`Juego ${side(i)}. ${S.games[0]}, ${S.games[1]}${S.tb?'. Tie break':''}${recNote}`);
     else answer(`${inc?'+'+v:'punto'} ${S.names[i]} · ${shown()}`,spoken()+recNote);
+  }else if(w==='falta'){
+    const i=num==='local'?0:1;
+    if(!K().fouls)return;
+    if(S.done){answer('partido terminado');return}
+    if(now-voice.foulAt<POINT_GAP){answer('falta ignorada, muy seguida','Ignorado');return}
+    voice.foulAt=now;foul(i);
+    answer(`falta ${S.names[i]} · ${S.fouls[i]}`,`Falta ${side(i)}, ${S.fouls[i]}`);
+  }else if(w==='reloj'){
+    if(!K().down||now-voice.clockAt<1500)return; // solo con reloj parado; a tiempo corrido no hace falta
+    if(S.done){answer('partido terminado');return}
+    voice.clockAt=now;
+    const was=S.clock.run;toggleClock();
+    if(S.clock.run===was)answer('se acabó el tiempo');
+    else answer(`reloj ${was?'parado':'en marcha'} · ${clockStr()}`,was?'Reloj parado':'Reloj en marcha');
   }else if(w==='deshacer'){
     if(now-voice.undoAt<1500)return;
     if(!past.length){answer('nada que deshacer');return}
-    voice.undoAt=now;voice.pointAt=0;undo();
+    voice.undoAt=now;voice.pointAt=voice.foulAt=0;
+    const fb=[...S.fouls],pb=S.period;undo();
+    const fi=S.period===pb?[0,1].find(i=>S.fouls[i]!==fb[i]):undefined;
+    if(fi!==undefined){answer(`falta deshecha · ${S.names[fi]} ${S.fouls[fi]}`,`Corregido. Faltas ${side(fi)}, ${S.fouls[fi]}`);return}
     answer(`deshecho · ${shown()}`,`Corregido. ${spoken()}`);
   }else if(w==='graba'){
     if(cam.rec){if(cam.paused)$('pauseBtn').click();answer('grabando');return}

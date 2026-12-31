@@ -9,14 +9,16 @@ import java.util.Arrays;
  * Qué palabras se escuchan y cuándo se dan por buenas. Sin nada de Android, para poder probarlo
  * con audio en GitHub (tools/voz).
  *
- * Un punto de más es peor que una orden perdida: solo vale una palabra clave dicha sola (o con
- * los puntos de la canasta detrás), clara y bastante más fuerte que el ruido de fondo. «El equipo local saca» no cuenta, ni lo que grita la grada.
+ * Un punto de más es peor que una orden perdida: solo vale una palabra clave dicha sola (o las
+ * parejas «local dos» y «falta local»), clara y bastante más fuerte que el ruido de fondo. «El equipo local saca» no cuenta, ni lo que grita la grada.
  */
 public final class VoiceWords {
 
     public static final float RATE = 16000f;
 
-    private static final String[] KEYS = {"local", "visitante", "deshacer", "graba", "pausa"};
+    private static final String[] KEYS = {"local", "visitante", "deshacer", "graba", "pausa", "reloj"};
+    /** Solo vale junto a un equipo: «falta local». Suelta no hace nada, que se grita mucho en la pista. */
+    private static final String FOUL = "falta";
 
     /** Confianza mínima. Repetir GRABA o PAUSA no estropea nada, así que se exige menos. */
     static final double MIN_SCORE = 0.9, MIN_REC = 0.6;
@@ -41,6 +43,7 @@ public final class VoiceWords {
     public static String grammar() {
         JSONArray a = new JSONArray();
         for (String k : KEYS) a.put(k);
+        a.put(FOUL);
         for (String d : DECOYS) a.put(d);
         a.put("[unk]");
         return a.toString();
@@ -74,6 +77,8 @@ public final class VoiceWords {
         return top - before[old / 2];
     }
 
+    private static boolean isTeam(String w) { return w.equals("local") || w.equals("visitante"); }
+
     /** Orden reconocida en un resultado final de Vosk, o null si no hay que hacer nada. */
     public String command(String resultJson) {
         try {
@@ -83,12 +88,13 @@ public final class VoiceWords {
             String said = words.getJSONObject(0).optString("word");
             double conf = words.getJSONObject(0).optDouble("conf", 0);
             if (n == 2) {
-                // Baloncesto: «local dos», «visitante tres». En los demás deportes la web no hace caso.
-                String num = words.getJSONObject(1).optString("word");
-                if (!said.equals("local") && !said.equals("visitante")) return null;
-                if (!num.equals("uno") && !num.equals("dos") && !num.equals("tres")) return null;
-                conf = Math.min(conf, words.getJSONObject(1).optDouble("conf", 0));
-                return conf < MIN_SCORE ? null : said + " " + num;
+                // «local dos» (canasta) y «falta local», en cualquier orden. Si el deporte no las usa, la web no hace caso.
+                String second = words.getJSONObject(1).optString("word");
+                if (Math.min(conf, words.getJSONObject(1).optDouble("conf", 0)) < MIN_SCORE) return null;
+                if (isTeam(second) && said.equals(FOUL)) return FOUL + " " + second;
+                if (!isTeam(said)) return null;
+                if (second.equals(FOUL)) return FOUL + " " + said;
+                return second.equals("uno") || second.equals("dos") || second.equals("tres") ? said + " " + second : null;
             }
             boolean rec = said.equals("graba") || said.equals("pausa");
             if (conf < (rec ? MIN_REC : MIN_SCORE)) return null;
