@@ -106,4 +106,4 @@ YouTube solo admite vídeos de más de 15 minutos si la cuenta está verificada 
 | `index.html` | La aplicación completa |
 | `manifest.webmanifest` | Permite instalarla a pantalla completa |
 | `sw.js` | Permite usarla sin conexión |
-| `icon-*.png`, `apple-touch-icon.png` | Iconos |
+| `icon-*.png`, `apple-touch-icon.png` | Iconos (se generan con `node tools/logo.js`) |
