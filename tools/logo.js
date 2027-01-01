@@ -1,4 +1,4 @@
-// Genera los iconos (balones de fútbol, baloncesto, vóley y tenis). Uso: node tools/logo.js
+// Genera los iconos (marcador con balones de fútbol, baloncesto, vóley y tenis delante). Uso: node tools/logo.js
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');
 const ROOT=process.argv[2]||path.join(__dirname,'..'),NAVY='#0b1a3a';
 const pol=(r,d)=>[r*Math.cos(d*Math.PI/180),r*Math.sin(d*Math.PI/180)].map(v=>+v.toFixed(1));
@@ -20,11 +20,15 @@ const voley=()=>{const col=['#1f4fd8','#ffc91f','#fff'];let f='',l='';
     l+=`<path d="M0,0Q${n(C1)} ${n(E1)}"/>`;
     for(const t of [.36,.7]){const m=q([0,0],C2,E2,t),d=k=>n([m[0]+k[0],m[1]+k[1]]);l+=`<path d="M${n(m)}Q${d(C1)} ${d(E1)}"/>`}}
   return `${f}<g fill="none" stroke="${NAVY}" stroke-width="7">${l}</g>`};
-const svg=(off,r,bg)=>{const b=[[futbol,-1,-1],[basket,1,-1],[voley,-1,1],[tenis,1,1]];
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" style="display:block"><defs><clipPath id="c"><circle r="100"/></clipPath></defs>${bg}`
-  +b.map(([f,x,y])=>`<g transform="translate(${256+x*off},${256+y*off}) scale(${r/100})"><g clip-path="url(#c)">${f()}</g></g>`).join('')+'</svg>'};
-const full=svg(112,103,`<rect width="512" height="512" fill="${NAVY}"/>`), round=svg(110,100,`<rect width="512" height="512" rx="100" fill="${NAVY}"/>`);
-const mask=svg(84,78,`<rect width="512" height="512" fill="${NAVY}"/>`), fore=svg(68,64,''); // fore: zona segura del icono adaptable de Android
+// Marcador detrás (2-1) y los cuatro balones delante, abajo. k = tamaño del conjunto respecto al lienzo.
+const DOS='M-52,-42C-50,-78 -28,-92 2,-92C34,-92 54,-74 54,-46C54,-20 36,-4 12,18L-14,42H56V72H-56V44L-4,-6C12,-22 20,-30 20,-44C20,-56 12,-63 0,-63C-13,-63 -20,-55 -22,-42Z';
+const UNO='M-46,-66L2,-90H26V44H56V72H-50V44H-10V-54L-46,-38Z';
+const svg=(k,bg)=>{
+  const card=(x,c,d,ink)=>`<rect x="${x-106}" y="-212" width="212" height="350" rx="42" fill="${c}"/><path transform="translate(${x},-62) scale(1.15)" d="${d}" fill="${ink}"/>`;
+  const balls=[futbol,basket,voley,tenis].map((f,i)=>`<g transform="translate(${-177+118*i},140) scale(.54)"><circle r="115" fill="${NAVY}"/><g clip-path="url(#c)">${f()}</g></g>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" style="display:block"><defs><clipPath id="c"><circle r="100"/></clipPath></defs>${bg}<g transform="translate(256,256) scale(${k})">${card(-114,'#1f4fd8',DOS,'#fff')}${card(114,'#f5b800',UNO,'#141414')}${balls}</g></svg>`};
+const full=svg(1,`<rect width="512" height="512" fill="${NAVY}"/>`), round=svg(.94,`<rect width="512" height="512" rx="100" fill="${NAVY}"/>`);
+const mask=svg(.76,`<rect width="512" height="512" fill="${NAVY}"/>`), fore=svg(.55,''); // fore: zona segura del icono adaptable de Android
 const res='android/app/src/main/res/';
 const out=[['icon-192.png',192,full],['icon-512.png',512,full],['apple-touch-icon.png',180,full],['icon-maskable-512.png',512,mask]];
 for(const [d,k] of [['mdpi',1],['hdpi',1.5],['xhdpi',2],['xxhdpi',3],['xxxhdpi',4]])out.push([`${res}mipmap-${d}/ic_launcher.png`,48*k,round],[`${res}mipmap-${d}/ic_launcher_foreground.png`,108*k,fore]);
